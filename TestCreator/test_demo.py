@@ -137,7 +137,7 @@ class DemoWorkflowTests(TestCase):
         self.assertEqual((updated_word.number, updated_word.term, updated_word.meaning), (1, 'Apple', '林檎'))
         self.assertEqual(post('wordbank:read', {'id': wordlist_id}, encoded=True).json()['words'][0]['meaning'], '林檎')
         # 外部API応答だけを置換し、利用枠(デモ既定10回/日)・抽出・費用計算・フォーム・保存は実処理を通す。
-        completion = SimpleNamespace(id='test-request', model='gpt-4o-mini',
+        completion = SimpleNamespace(id='test-request', model='gpt-6-luna',
             usage=SimpleNamespace(prompt_tokens=100, completion_tokens=50),
             choices=[SimpleNamespace(message=SimpleNamespace(content='{"book":{"number":2,"meaning":"本"}}'))])
         with override_settings(API_KEY='test-only-api-key'), patch('openai.resources.chat.completions.Completions.create', return_value=completion):

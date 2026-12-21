@@ -8,7 +8,7 @@ from django.views.generic import TemplateView
 from django.conf import settings
 from django.db import DatabaseError
 
-from .modules.gpt import GPT4oMini
+from .modules.gpt import GPT6Luna
 from .forms import APICostLogForm
 from .quota import reserve_ocr_slot
 from wordbank.models import WordList
@@ -63,7 +63,7 @@ class OcrView(TemplateView):
             return JsonResponse({"err": _build_refusal_message(reservation.limit)}, status=429)
 
         # 利用枠はAPI呼び出しの成否にかかわらず消費済みとして扱う。
-        gpt = GPT4oMini()
+        gpt = GPT6Luna()
         res = gpt.request(files[0])
 
         # 課金された呼び出し(費用を算出できたもの)は、応答の解析に失敗しても費用を記録する。

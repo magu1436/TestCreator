@@ -28,17 +28,19 @@ class RequestResult(TypedDict):
 
 class GPTModel(ABC):
 
-    def __init__(self, model: str, input_price: float, output_price: float):
+    def __init__(self, model: str, input_price: float, output_price: float, *, reasoning_effort: str | None = None):
         """コンストラクタ
         
         Args:
             model(str): 使用するモデルの名前
             input_price(float): トークンに応じた入力時の金額($/MToken)
             output_price(float): トークンに応じた出力時の金額($/MToken)
+            reasoning_effort(str | None): 推論レベル。Noneの場合はAPIに送信しない。
         """
         self.model = model
         self.input_price = input_price
         self.output_price = output_price
+        self.reasoning_effort = reasoning_effort
     
     def request(self, file: UploadedFile) -> RequestResult:
         result: RequestResult = {
@@ -51,6 +53,7 @@ class GPTModel(ABC):
         logger.debug("OCRリクエストを開始します: model=%s", self.model)
         try:
             client = OpenAI(api_key=settings.API_KEY)
+            reasoning_options = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort is not None else {}
             res = client.chat.completions.create(
                 model=self.model,
                 messages=[
@@ -72,6 +75,7 @@ class GPTModel(ABC):
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.,
+                **reasoning_options,
             )
             logger.debug("OCRレスポンスを受信しました: id=%s", res.id)
             # 課金済みの呼び出しは、応答の解析に失敗しても費用を記録できるよう先に控える。
@@ -156,3 +160,13 @@ class GPT5(GPTModel):
         input_price = 1.25
         output_price = 10.
         super().__init__(model, input_price, output_price)
+
+
+class GPT6Luna(GPTModel):
+    """gpt-6-lunaモデルのクラス."""
+
+    def __init__(self):
+        model = "gpt-6-luna"
+        input_price = 0.10
+        output_price = 0.50
+        super().__init__(model, input_price, output_price, reasoning_effort="none")
