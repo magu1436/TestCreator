@@ -148,7 +148,7 @@ def _completion():
     """OpenAIの応答を模した最小のオブジェクト。"""
     return SimpleNamespace(
         id="test-request",
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         usage=SimpleNamespace(prompt_tokens=100, completion_tokens=50),
         choices=[SimpleNamespace(message=SimpleNamespace(content='{"book":{"number":2,"meaning":"本"}}'))],
     )
@@ -168,12 +168,19 @@ class OcrViewTests(TestCase):
 
     @override_settings(OCR_DAILY_LIMIT=5, DEMO_MODE=True)
     def test_success_returns_cost_and_consumes_slot(self):
-        with patch(CREATE, return_value=_completion()):
+        with patch(CREATE, return_value=_completion()) as create:
             response = self.post()
         self.assertEqual(response.status_code, 200)
+        request = create.call_args.kwargs
+        self.assertEqual(request["model"], "gpt-6-luna")
+        self.assertEqual(request["reasoning_effort"], "none")
+        self.assertEqual(request["temperature"], 0.)
+        self.assertEqual(request["response_format"], {"type": "json_object"})
+        self.assertTrue(request["messages"][1]["content"][0]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
         body = response.json()
         log = APICostLog.objects.get()
-        self.assertGreater(body["cost"], 0)
+        self.assertAlmostEqual(body["cost"], (100 * 0.10 + 50 * 0.50) * 146.85 / 1_000_000)
+        self.assertEqual(log.api_model, "gpt-6-luna")
         self.assertEqual(body["cost"], log.estimated_cost)
         self.assertEqual(body["errors"], [])
         self.assertEqual(body["words"], [{"term": "book", "number": 2, "meaning": "本"}])

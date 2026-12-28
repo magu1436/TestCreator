@@ -80,7 +80,7 @@ class DemoSampleOcrTests(TestCase):
                                         {'wordlist': wordlist.pk}).status_code, 200)
         content = {word['term']: {'number': word['number'], 'meaning': word['meaning']}
                    for word in sample['words']}
-        completion = SimpleNamespace(id='demo-sample-ocr', model='gpt-4o-mini',
+        completion = SimpleNamespace(id='demo-sample-ocr', model='gpt-6-luna',
             usage=SimpleNamespace(prompt_tokens=100, completion_tokens=50),
             choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(content)))])
         # 外部API応答だけを置換する。画像取込・抽出整形・保存は既存処理を使う。
